@@ -4,7 +4,7 @@ import PortalShell from "@/components/layout/PortalShell";
 
 const ADMIN_NAV = [
   { label: "Tổng quan Sàn & Nhà xe", href: "/admin/dashboard", icon: "dashboard" },
-  { label: "Đối soát & Hoàn tiền (Refund)", href: "/admin/reconciliation", icon: "account_balance" },
+  { label: "Xác nhận đối tác nhà xe", href: "/admin/reconciliation", icon: "fact_check" },
 ];
 
 export const instant = false;
