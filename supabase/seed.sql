@@ -211,3 +211,240 @@ from generated_schedule
 on conflict (id) do update set trip_code=excluded.trip_code,route_id=excluded.route_id,
   coach_id=excluded.coach_id,departure_time=excluded.departure_time,arrival_time=excluded.arrival_time,
   ticket_price=excluded.ticket_price,status=excluded.status;
+
+-- ============================================================================
+-- BỔ SUNG ĐỘI XE, CHUYẾN XE FUTA (17–20/12/2026) & RANDOM GHẾ ĐÃ ĐẶT
+-- ============================================================================
+
+-- 0. Dọn dữ liệu của lần chạy script này (nếu chạy lại để random lại ghế)
+delete from public.bookings where id::text like '74000000-%';
+delete from public.trips where id::text like '64000000-%';
+
+-- 1. Bổ sung thêm 4 xe vào đội xe của FUTA (10000000-0000-0000-0000-000000000001)
+insert into public.coaches (id, operator_id, license_plate, coach_type, seat_layout_json, status)
+values
+  ('51000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-000000000001', '51B-900.07', 'LIMOUSINE_22', '{"decks":2,"rows_per_deck":11}'::jsonb, 'ACTIVE'),
+  ('51000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000001', '51B-900.08', 'SLEEPER_36',   '{"decks":2,"rows":18}'::jsonb,          'ACTIVE'),
+  ('51000000-0000-0000-0000-000000000009', '10000000-0000-0000-0000-000000000001', '51B-900.09', 'SEATER_45',    '{"decks":1,"rows":15}'::jsonb,          'ACTIVE'),
+  ('51000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000001', '51B-900.10', 'LIMOUSINE_22', '{"decks":2,"rows_per_deck":11}'::jsonb, 'ACTIVE')
+on conflict (id) do update set
+  operator_id = excluded.operator_id,
+  license_plate = excluded.license_plate,
+  coach_type = excluded.coach_type,
+  seat_layout_json = excluded.seat_layout_json,
+  status = excluded.status;
+
+-- 2. Thêm 25 chuyến FUTA/ngày cho 4 ngày demo (17, 18, 19, 20/12/2026) trên cả 7 tuyến
+with futa_extra_slots (route_id, coach_id, slot_hour, slot_minute, duration_minutes, weekday_price, weekend_price) as (
+  values
+    -- TP. Hồ Chí Minh -> Đà Lạt (thêm 6 chuyến/ngày, đủ 3 dòng xe & nhiều khung giờ)
+    ('30000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000007'::uuid,  8, 30, 390, 450000, 480000),
+    ('30000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000008'::uuid, 11,  0, 390, 340000, 360000),
+    ('30000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000009'::uuid, 13, 30, 390, 270000, 290000),
+    ('30000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000008'::uuid, 16,  0, 390, 340000, 360000),
+    ('30000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000010'::uuid, 22,  0, 390, 450000, 480000),
+    ('30000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000008'::uuid, 23, 30, 390, 340000, 360000),
+
+    -- TP. Hồ Chí Minh -> Vũng Tàu (thêm 5 chuyến/ngày)
+    ('31000000-0000-0000-0000-000000000003'::uuid, '51000000-0000-0000-0000-000000000004'::uuid,  6, 30, 120, 160000, 170000),
+    ('31000000-0000-0000-0000-000000000003'::uuid, '51000000-0000-0000-0000-000000000007'::uuid, 10,  0, 120, 160000, 170000),
+    ('31000000-0000-0000-0000-000000000003'::uuid, '51000000-0000-0000-0000-000000000004'::uuid, 12, 30, 120, 160000, 170000),
+    ('31000000-0000-0000-0000-000000000003'::uuid, '51000000-0000-0000-0000-000000000007'::uuid, 17, 30, 120, 160000, 170000),
+    ('31000000-0000-0000-0000-000000000003'::uuid, '51000000-0000-0000-0000-000000000010'::uuid, 20,  0, 120, 160000, 170000),
+
+    -- TP. Hồ Chí Minh -> Phan Thiết (thêm 4 chuyến/ngày)
+    ('31000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000002'::uuid,  9, 30, 165, 180000, 190000),
+    ('31000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000008'::uuid, 12,  0, 165, 180000, 190000),
+    ('31000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000002'::uuid, 18,  0, 165, 180000, 190000),
+    ('31000000-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000010'::uuid, 21,  0, 165, 220000, 240000),
+
+    -- TP. Hồ Chí Minh -> Nha Trang (thêm 3 chuyến/ngày)
+    ('31000000-0000-0000-0000-000000000002'::uuid, '51000000-0000-0000-0000-000000000003'::uuid,  8,  0, 435, 320000, 340000),
+    ('31000000-0000-0000-0000-000000000002'::uuid, '51000000-0000-0000-0000-000000000007'::uuid, 20,  0, 435, 390000, 420000),
+    ('31000000-0000-0000-0000-000000000002'::uuid, '51000000-0000-0000-0000-000000000003'::uuid, 22, 30, 435, 320000, 340000),
+
+    -- Hà Nội -> Sa Pa (thêm 3 chuyến/ngày)
+    ('31000000-0000-0000-0000-000000000004'::uuid, '51000000-0000-0000-0000-000000000005'::uuid,  9,  0, 330, 350000, 370000),
+    ('31000000-0000-0000-0000-000000000004'::uuid, '51000000-0000-0000-0000-000000000005'::uuid, 13, 30, 330, 350000, 370000),
+    ('31000000-0000-0000-0000-000000000004'::uuid, '51000000-0000-0000-0000-000000000010'::uuid, 22, 30, 330, 420000, 450000),
+
+    -- Hà Nội -> Hà Giang (thêm 2 chuyến/ngày)
+    ('30000000-0000-0000-0000-000000000006'::uuid, '51000000-0000-0000-0000-000000000001'::uuid, 13,  0, 360, 300000, 320000),
+    ('30000000-0000-0000-0000-000000000006'::uuid, '51000000-0000-0000-0000-000000000001'::uuid, 21, 30, 360, 300000, 320000),
+
+    -- Hà Nội -> Đà Nẵng (thêm 2 chuyến/ngày)
+    ('31000000-0000-0000-0000-000000000005'::uuid, '51000000-0000-0000-0000-000000000009'::uuid, 14,  0, 840, 450000, 480000),
+    ('31000000-0000-0000-0000-000000000005'::uuid, '51000000-0000-0000-0000-000000000006'::uuid, 21,  0, 840, 450000, 480000)
+),
+demo_dates as (
+  select gs::date as trip_date
+  from generate_series('2026-12-17'::date, '2026-12-20'::date, '1 day'::interval) as gs
+),
+generated_futa_trips as (
+  select
+    row_number() over (order by d.trip_date, fs.route_id, fs.slot_hour, fs.slot_minute) as seq_num,
+    d.trip_date,
+    fs.route_id,
+    fs.coach_id,
+    (d.trip_date + make_time(fs.slot_hour, fs.slot_minute, 0)) at time zone 'Asia/Ho_Chi_Minh' as departure_time,
+    fs.duration_minutes,
+    case
+      when extract(isodow from d.trip_date) in (5, 6, 7) then fs.weekend_price
+      else fs.weekday_price
+    end as ticket_price
+  from demo_dates d
+  cross join futa_extra_slots fs
+)
+insert into public.trips (id, trip_code, route_id, coach_id, departure_time, arrival_time, ticket_price, status)
+select
+  ('64000000-0000-0000-0000-' || lpad(seq_num::text, 12, '0'))::uuid,
+  'FUTA-DEC-' || lpad(seq_num::text, 3, '0'),
+  route_id,
+  coach_id,
+  departure_time,
+  departure_time + make_interval(mins => duration_minutes),
+  ticket_price,
+  case when seq_num in (1, 7) then 'BOARDING' else 'SCHEDULED' end
+from generated_futa_trips
+on conflict (id) do update set
+  trip_code = excluded.trip_code,
+  route_id = excluded.route_id,
+  coach_id = excluded.coach_id,
+  departure_time = excluded.departure_time,
+  arrival_time = excluded.arrival_time,
+  ticket_price = excluded.ticket_price,
+  status = excluded.status;
+
+-- 3. Random ghế đã đặt + tạo đơn PAID / PENDING / CHECKED_IN cho 100 chuyến FUTA mới
+with target_trips as materialized (
+  select
+    t.id as trip_id,
+    t.route_id,
+    t.ticket_price,
+    t.status as trip_status,
+    c.coach_type,
+    case c.coach_type
+      when 'LIMOUSINE_22' then 6 + floor(random() * 12)::int
+      when 'SLEEPER_36'   then 10 + floor(random() * 18)::int
+      else                     5 + floor(random() * 9)::int
+    end as booked_count
+  from public.trips t
+  join public.coaches c on c.id = t.coach_id
+  where t.id::text like '64000000-%'
+),
+seat_pools as (
+  select
+    tt.trip_id,
+    tt.route_id,
+    tt.ticket_price,
+    tt.trip_status,
+    tt.booked_count,
+    s.seat_code,
+    row_number() over (partition by tt.trip_id order by random()) as rnd_rank
+  from target_trips tt
+  cross join lateral (
+    select deck || lpad(num::text, 2, '0') as seat_code
+    from unnest(
+      case tt.coach_type
+        when 'SEATER_45' then array['A']
+        else array['A', 'B']
+      end
+    ) as deck
+    cross join generate_series(
+      1,
+      case tt.coach_type
+        when 'LIMOUSINE_22' then 11
+        when 'SLEEPER_36'   then 18
+        else 15
+      end
+    ) as num
+  ) s
+),
+picked_seats as materialized (
+  select
+    trip_id,
+    route_id,
+    ticket_price,
+    trip_status,
+    seat_code,
+    dense_rank() over (order by trip_id, ((rnd_rank - 1) / 2)) as booking_seq
+  from seat_pools
+  where rnd_rank <= booked_count
+),
+booking_headers as materialized (
+  select
+    ps.booking_seq,
+    ('74000000-0000-0000-0000-' || lpad(ps.booking_seq::text, 12, '0'))::uuid as booking_id,
+    'VVC-FUTA-' || lpad(ps.booking_seq::text, 5, '0') as booking_code,
+    min(ps.trip_id::text)::uuid as trip_id,
+    min(ps.route_id::text)::uuid as route_id,
+    sum(ps.ticket_price) as total_amount,
+    case
+      when min(ps.trip_status) = 'BOARDING' and ps.booking_seq % 2 = 0 then 'CHECKED_IN'
+      when ps.booking_seq % 7 = 0 then 'PENDING'
+      else 'PAID'
+    end as status,
+    (array[
+      'Nguyễn Văn Hùng','Trần Thị Mai','Lê Minh Khoa','Phạm Hoàng Yến',
+      'Võ Thành Đạt','Đặng Thu Trang','Bùi Quang Vinh','Hoàng Ngọc Diệp',
+      'Đỗ Hữu Phước','Ngô Kim Ngân','Dương Tấn Phát','Lý Thanh Trúc'
+    ])[(1 + (ps.booking_seq % 12))::int] as customer_name,
+    '09' || lpad(((30000000 + (ps.booking_seq * 8191) % 69999999))::text, 8, '0') as customer_phone,
+    'futa.khach' || ps.booking_seq || '@demo-vivucoach.vn' as customer_email
+  from picked_seats ps
+  group by ps.booking_seq
+),
+inserted_bookings as (
+  insert into public.bookings (
+    id, booking_code, trip_id, customer_name, customer_phone, customer_email,
+    pickup_stop_id, dropoff_stop_id, total_amount, status, qr_token, expired_at, created_at
+  )
+  select
+    bh.booking_id,
+    bh.booking_code,
+    bh.trip_id,
+    bh.customer_name,
+    bh.customer_phone,
+    bh.customer_email,
+    pu.id,
+    dr.id,
+    bh.total_amount,
+    bh.status,
+    case when bh.status in ('PAID', 'CHECKED_IN') then 'QR-' || bh.booking_code || '-VERIFIED' else null end,
+    case when bh.status = 'PENDING' then ('2026-12-18 23:59:00'::timestamp at time zone 'Asia/Ho_Chi_Minh') else null end,
+    ('2026-12-16 08:30:00'::timestamp at time zone 'Asia/Ho_Chi_Minh') + make_interval(mins => ((bh.booking_seq * 2) % 720)::int)
+  from booking_headers bh
+  left join lateral (
+    select id from public.route_stops
+    where route_id = bh.route_id and stop_type = 'PICKUP'
+    order by offset_minutes asc limit 1
+  ) pu on true
+  left join lateral (
+    select id from public.route_stops
+    where route_id = bh.route_id and stop_type = 'DROPOFF'
+    order by offset_minutes desc limit 1
+  ) dr on true
+  returning id, booking_code, total_amount, status, created_at
+),
+inserted_seats as (
+  insert into public.booking_seats (booking_id, trip_id, seat_code, price)
+  select
+    bh.booking_id,
+    ps.trip_id,
+    ps.seat_code,
+    ps.ticket_price
+  from picked_seats ps
+  join booking_headers bh on bh.booking_seq = ps.booking_seq
+  on conflict (trip_id, seat_code) do nothing
+  returning id
+)
+insert into public.payments (booking_id, provider, transaction_id, amount, status, paid_at, created_at)
+select
+  ib.id,
+  'CASH',
+  case when ib.status in ('PAID', 'CHECKED_IN') then 'CASH-' || ib.booking_code else null end,
+  ib.total_amount,
+  case when ib.status in ('PAID', 'CHECKED_IN') then 'PAID' else 'PENDING' end,
+  case when ib.status in ('PAID', 'CHECKED_IN') then ib.created_at + interval '4 minutes' else null end,
+  ib.created_at
+from inserted_bookings ib;

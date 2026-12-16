@@ -453,10 +453,14 @@ function SearchDropdown({
 
 export default function HeroSearchSection({ locations }: HeroSearchSectionProps) {
   const router = useRouter();
-  const defaultOrigin = locations[0]?.province_name || "TP. Hồ Chí Minh";
+  const defaultOrigin =
+    locations.find((location) =>
+      location.province_name.toLocaleLowerCase("vi-VN").includes("hồ chí minh")
+    )?.province_name || "TP. Hồ Chí Minh";
   const defaultDestination =
-    locations.find((location) => location.province_name !== defaultOrigin)
-      ?.province_name || defaultOrigin;
+    locations.find((location) =>
+      location.province_name.toLocaleLowerCase("vi-VN").startsWith("đà lạt")
+    )?.province_name || "Đà Lạt (Lâm Đồng)";
 
   // 1. Khởi tạo rỗng để tránh gọi new Date() khi Next.js prerender trên server
   const [todayIso, setTodayIso] = useState<string>("");
@@ -466,7 +470,6 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
   const [destination, setDestination] = useState<string>(defaultDestination);
   const [seatCount, setSeatCount] = useState<number>(1);
   const [rotation, setRotation] = useState<number>(0);
-  const [activePreset, setActivePreset] = useState<string>("today");
 
   // 2. Lấy ngày hiện tại dưới Client sau khi mount
   useEffect(() => {
@@ -512,27 +515,6 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
     setRotation((prev) => prev + 180);
     setOrigin(destination);
     setDestination(origin);
-  };
-
-  // 3. Sự kiện click chỉ chạy ở Client nên dùng new Date() thoải mái
-  const handleQuickDateSelect = (preset: "today" | "tomorrow" | "saturday" | "sunday") => {
-    setActivePreset(preset);
-    const target = new Date();
-
-    if (preset === "tomorrow") {
-      target.setDate(target.getDate() + 1);
-    } else if (preset === "saturday") {
-      const day = target.getDay();
-      const diff = (6 - day + 7) % 7 || 7;
-      target.setDate(target.getDate() + diff);
-    } else if (preset === "sunday") {
-      const day = target.getDay();
-      const diff = (7 - day) % 7 || 7;
-      target.setDate(target.getDate() + diff);
-    }
-
-    // Dùng sv-SE thay vì toISOString() để giữ đúng múi giờ Việt Nam (UTC+7)
-    setDepartureDate(target.toLocaleDateString("sv-SE"));
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -674,7 +656,6 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
                 minDate={todayIso}
                 onChange={(date) => {
                   setDepartureDate(date);
-                  setActivePreset("");
                 }}
               />
             </div>
@@ -696,37 +677,8 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
             </div>
           </div>
 
-          {/* Date Fast-Picks & Submit CTA */}
-          <div className="mt-5 pt-3 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-1.5 flex-wrap w-full md:w-auto">
-              <span className="text-xs font-bold text-on-surface-variant mr-1">
-                Chọn nhanh:
-              </span>
-              {[
-                { key: "today", label: "Hôm nay" },
-                { key: "tomorrow", label: "Ngày mai" },
-                { key: "saturday", label: "Thứ 7 tới" },
-                { key: "sunday", label: "Chủ nhật tới" },
-              ].map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={() =>
-                    handleQuickDateSelect(
-                      chip.key as "today" | "tomorrow" | "saturday" | "sunday"
-                    )
-                  }
-                  className={`px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer ${
-                    activePreset === chip.key
-                      ? "bg-surface-container text-on-surface shadow-xs"
-                      : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container"
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-
+          {/* Submit CTA */}
+          <div className="mt-5 pt-3 flex justify-end">
             <button
               type="submit"
               className="w-full md:w-auto min-w-[230px] min-h-[52px] px-8 py-3 rounded-xl bg-secondary-container hover:bg-secondary hover:text-white text-primary-container font-display text-[15px] sm:text-base font-bold shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 group cursor-pointer"
