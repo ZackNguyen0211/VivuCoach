@@ -1,8 +1,7 @@
-import React from "react";
-import TicketLookupClient from "@/components/ticket/TicketLookupClient";
+import { redirect } from "next/navigation";
 
 export const instant = false;
 
-export default function TicketLookupPage() {
-  return <TicketLookupClient />;
+export default function TicketLookupPage(): never {
+  redirect("/me/bookings");
 }

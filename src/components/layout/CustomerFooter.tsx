@@ -118,10 +118,10 @@ export default function CustomerFooter() {
               </li>
               <li>
                 <Link
-                  href="/bookings/lookup"
+                  href="/me/bookings"
                   className="hover:text-on-primary transition-colors"
                 >
-                  Tra cứu vé điện tử bằng Mã đơn
+                  Vé của tôi
                 </Link>
               </li>
               <li>

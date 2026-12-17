@@ -10,7 +10,6 @@ import type { User } from "@supabase/supabase-js";
 const NAV_ITEMS = [
   { label: "Trang chủ", href: "/" },
   { label: "Tìm chuyến & Đặt vé", href: "/search" },
-  { label: "Tra cứu vé", href: "/bookings/lookup" },
   { label: "Vé của tôi", href: "/me/bookings" },
   { label: "Đối tác Nhà xe", href: "/partner/register" },
 ];

@@ -468,9 +468,7 @@ export async function getTripSeatMap(tripId: string): Promise<{
   return { trip, seats };
 }
 
-/**
- * PLACEHOLDER: Lấy thông tin Vé điện tử bằng booking_code (GET /api/v1/bookings/lookup)
- */
+/** Lấy vé điện tử theo booking_code của tài khoản hiện tại. */
 export async function getElectronicTicketByCode(
   bookingCode: string
 ): Promise<ElectronicTicketData | null> {
