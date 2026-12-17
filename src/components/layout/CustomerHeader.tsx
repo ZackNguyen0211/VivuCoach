@@ -177,7 +177,11 @@ export default function CustomerHeader() {
                 </span>
                 <span className="truncate">{displayName}</span>
               </Link>
-              <button type="button" onClick={handleLogout} className="min-h-10 shrink-0 rounded-lg px-2 text-[10px] font-bold text-error">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="min-h-10 shrink-0 rounded-lg px-2 text-[10px] font-bold text-error transition-all duration-200 hover:-translate-y-0.5 hover:bg-error/10 hover:shadow-sm active:scale-[0.98] motion-reduce:transition-none"
+              >
                 Đăng xuất
               </button>
             </div>
@@ -239,7 +243,7 @@ export default function CustomerHeader() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="min-h-10 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-primary-container text-on-primary text-[13px] font-semibold"
+                  className="min-h-10 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-primary-container text-on-primary text-[13px] font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-error hover:shadow-md active:scale-[0.98] motion-reduce:transition-none"
                 >
                   <span className="material-symbols-outlined text-secondary-container text-[18px]">
                     logout
