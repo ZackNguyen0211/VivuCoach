@@ -10,6 +10,7 @@ import type {
   OperatorTripStatus,
 } from "@/types/portal";
 import type { BookingStatus } from "@/types/booking";
+import type { CoachType, LocationItem } from "@/types/home";
 import { createServerSupabaseAuthClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { randomUUID } from "node:crypto";
@@ -85,6 +86,71 @@ async function getOperatorAccess(): Promise<OperatorAccessResult> {
   };
 }
 
+export type OperatorPortalNameResult =
+  | { status: "success"; name: string }
+  | { status: "error"; message: string };
+
+export async function getOperatorPortalName(): Promise<OperatorPortalNameResult> {
+  const supabase = await createServerSupabaseAuthClient();
+  if (!supabase) {
+    return {
+      status: "error",
+      message: "Dịch vụ nhà xe hiện chưa khả dụng.",
+    };
+  }
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return {
+      status: "error",
+      message: "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+    };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("users")
+    .select("role, operator_id")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profileError) {
+    console.error("Operator portal profile lookup failed:", profileError.message);
+    return {
+      status: "error",
+      message: "Không thể tải thông tin nhà xe.",
+    };
+  }
+  if (profile?.role !== "OPERATOR" || !profile.operator_id) {
+    return {
+      status: "error",
+      message: "Tài khoản hiện tại chưa được liên kết với nhà xe.",
+    };
+  }
+
+  const { data: operator, error: operatorError } = await supabase
+    .from("operators")
+    .select("name")
+    .eq("id", profile.operator_id)
+    .maybeSingle();
+  if (operatorError) {
+    console.error("Operator portal name lookup failed:", operatorError.message);
+    return {
+      status: "error",
+      message: "Không thể tải tên nhà xe.",
+    };
+  }
+  if (!operator?.name?.trim()) {
+    return {
+      status: "error",
+      message: "Chưa có tên nhà xe cho tài khoản hiện tại.",
+    };
+  }
+
+  return { status: "success", name: operator.name.trim() };
+}
+
 export type OperatorTripCreationOptionsResult =
   | {
       status: "success";
@@ -92,6 +158,325 @@ export type OperatorTripCreationOptionsResult =
       coaches: OperatorTripCreationCoach[];
     }
   | { status: "error"; message: string };
+
+export interface OperatorSetupOptions {
+  locations: LocationItem[];
+  routes: OperatorTripCreationRoute[];
+  coaches: OperatorTripCreationCoach[];
+}
+
+export type OperatorSetupOptionsResult =
+  | { status: "success"; options: OperatorSetupOptions }
+  | { status: "error"; message: string };
+
+export async function getOperatorSetupOptions(): Promise<OperatorSetupOptionsResult> {
+  const access = await getOperatorAccess();
+  if (access.status === "error") {
+    return { status: "error", message: access.message };
+  }
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return {
+      status: "error",
+      message: "Chưa cấu hình quyền đọc dữ liệu để quản lý tuyến và xe.",
+    };
+  }
+
+  const [locationResult, routeResult, coachResult] = await Promise.all([
+    admin
+      .from("locations")
+      .select("id, province_name, station_name, address, type")
+      .order("province_name")
+      .order("station_name"),
+    admin
+      .from("routes")
+      .select(
+        "id, departure_province, destination_province, estimated_duration_minutes, base_price"
+      )
+      .eq("operator_id", access.operatorId)
+      .order("departure_province"),
+    admin
+      .from("coaches")
+      .select("id, license_plate, coach_type")
+      .eq("operator_id", access.operatorId)
+      .eq("status", "ACTIVE")
+      .order("license_plate"),
+  ]);
+
+  if (locationResult.error) {
+    console.error("Operator setup locations unavailable:", locationResult.error.message);
+    return {
+      status: "error",
+      message: "Không thể tải danh sách bến/điểm dừng.",
+    };
+  }
+  if (routeResult.error) {
+    console.error("Operator setup routes unavailable:", routeResult.error.message);
+    return {
+      status: "error",
+      message: "Không thể tải tuyến đường của nhà xe.",
+    };
+  }
+  if (coachResult.error) {
+    console.error("Operator setup coaches unavailable:", coachResult.error.message);
+    return {
+      status: "error",
+      message: "Không thể tải đội xe của nhà xe.",
+    };
+  }
+
+  return {
+    status: "success",
+    options: {
+      locations: (locationResult.data ?? []) as LocationItem[],
+      routes: (routeResult.data ?? []).map((route) => ({
+        ...route,
+        estimated_duration_minutes: Number(route.estimated_duration_minutes),
+        base_price: Number(route.base_price),
+      })) as OperatorTripCreationRoute[],
+      coaches: (coachResult.data ?? []) as OperatorTripCreationCoach[],
+    },
+  };
+}
+
+export interface CreateOperatorRouteInput {
+  departureLocationId: string;
+  destinationLocationId: string;
+  departureStationName: string;
+  departureAddress: string;
+  destinationStationName: string;
+  destinationAddress: string;
+  estimatedDurationMinutes: number;
+  basePrice: number;
+}
+
+export type CreateOperatorRouteResult =
+  | { status: "success"; routeId: string }
+  | {
+      status: "error";
+      message: string;
+      httpStatus: 400 | 401 | 403 | 404 | 500 | 503;
+    };
+
+export async function createOperatorRoute(
+  input: CreateOperatorRouteInput
+): Promise<CreateOperatorRouteResult> {
+  const access = await getOperatorAccess();
+  if (access.status === "error") return access;
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return {
+      status: "error",
+      message: "Dịch vụ lưu tuyến hiện chưa khả dụng.",
+      httpStatus: 503,
+    };
+  }
+
+  if (
+    input.departureLocationId === input.destinationLocationId ||
+    !input.departureStationName.trim() ||
+    !input.departureAddress.trim() ||
+    !input.destinationStationName.trim() ||
+    !input.destinationAddress.trim() ||
+    !Number.isSafeInteger(input.estimatedDurationMinutes) ||
+    input.estimatedDurationMinutes <= 0 ||
+    !Number.isSafeInteger(input.basePrice) ||
+    input.basePrice <= 0 ||
+    input.basePrice > 9_999_999_999
+  ) {
+    return {
+      status: "error",
+      message: "Thông tin tuyến đường chưa hợp lệ.",
+      httpStatus: 400,
+    };
+  }
+
+  const { data: locations, error: locationsError } = await admin
+    .from("locations")
+    .select("id, province_name, type")
+    .in("id", [input.departureLocationId, input.destinationLocationId]);
+  if (locationsError) {
+    console.error("Operator route location validation failed:", locationsError.message);
+    return {
+      status: "error",
+      message: "Không thể xác minh bến/điểm dừng đã chọn.",
+      httpStatus: 500,
+    };
+  }
+
+  const departureLocation = locations?.find(
+    (location) => location.id === input.departureLocationId
+  );
+  const destinationLocation = locations?.find(
+    (location) => location.id === input.destinationLocationId
+  );
+  if (
+    !departureLocation ||
+    !destinationLocation ||
+    !["PICKUP", "BOTH"].includes(departureLocation.type) ||
+    !["DROPOFF", "BOTH"].includes(destinationLocation.type) ||
+    departureLocation.province_name === destinationLocation.province_name
+  ) {
+    return {
+      status: "error",
+      message: "Vui lòng chọn điểm đón và điểm trả hợp lệ ở hai tỉnh/thành khác nhau.",
+      httpStatus: 400,
+    };
+  }
+
+  const { data: route, error: routeError } = await admin
+    .from("routes")
+    .insert({
+      operator_id: access.operatorId,
+      departure_province: departureLocation.province_name,
+      destination_province: destinationLocation.province_name,
+      estimated_duration_minutes: input.estimatedDurationMinutes,
+      base_price: input.basePrice,
+    })
+    .select("id")
+    .single();
+  if (routeError || !route) {
+    console.error(
+      "Operator route creation failed:",
+      routeError?.message ?? "No route returned after insert."
+    );
+    return {
+      status: "error",
+      message: "Không thể lưu tuyến đường. Vui lòng thử lại sau.",
+      httpStatus: 500,
+    };
+  }
+
+  const { error: stopsError } = await admin.from("route_stops").insert([
+    {
+      route_id: route.id,
+      location_id: departureLocation.id,
+      stop_type: "PICKUP",
+      offset_minutes: 0,
+      station_name: input.departureStationName.trim(),
+      address: input.departureAddress.trim(),
+    },
+    {
+      route_id: route.id,
+      location_id: destinationLocation.id,
+      stop_type: "DROPOFF",
+      offset_minutes: input.estimatedDurationMinutes,
+      station_name: input.destinationStationName.trim(),
+      address: input.destinationAddress.trim(),
+    },
+  ]);
+  if (stopsError) {
+    console.error("Operator route stops creation failed:", stopsError.message);
+    const { error: cleanupError } = await admin
+      .from("routes")
+      .delete()
+      .eq("id", route.id);
+    if (cleanupError) {
+      console.error("Incomplete operator route cleanup failed:", cleanupError.message);
+    }
+    return {
+      status: "error",
+      message: cleanupError
+        ? "Không thể hoàn tất tạo tuyến và cũng không xóa được tuyến dở dang. Vui lòng liên hệ quản trị viên."
+        : "Không thể lưu điểm đón/trả; tuyến chưa được tạo. Vui lòng thử lại.",
+      httpStatus: 500,
+    };
+  }
+
+  return { status: "success", routeId: route.id };
+}
+
+export interface CreateOperatorCoachInput {
+  licensePlate: string;
+  coachType: CoachType;
+}
+
+export type CreateOperatorCoachResult =
+  | { status: "success"; coachId: string }
+  | {
+      status: "error";
+      message: string;
+      httpStatus: 400 | 401 | 403 | 404 | 500 | 503;
+    };
+
+export async function createOperatorCoach(
+  input: CreateOperatorCoachInput
+): Promise<CreateOperatorCoachResult> {
+  const access = await getOperatorAccess();
+  if (access.status === "error") return access;
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return {
+      status: "error",
+      message: "Dịch vụ lưu xe hiện chưa khả dụng.",
+      httpStatus: 503,
+    };
+  }
+
+  const licensePlate = input.licensePlate.trim().toUpperCase();
+  if (
+    licensePlate.length < 5 ||
+    licensePlate.length > 20 ||
+    !/^[A-Z0-9.\-\s]+$/.test(licensePlate) ||
+    !["LIMOUSINE_22", "SLEEPER_36", "SEATER_45"].includes(input.coachType)
+  ) {
+    return {
+      status: "error",
+      message: "Biển số hoặc loại xe chưa hợp lệ.",
+      httpStatus: 400,
+    };
+  }
+
+  const { data: existingCoach, error: existingCoachError } = await admin
+    .from("coaches")
+    .select("id")
+    .eq("operator_id", access.operatorId)
+    .ilike("license_plate", licensePlate)
+    .limit(1)
+    .maybeSingle();
+  if (existingCoachError) {
+    console.error("Operator coach duplicate check failed:", existingCoachError.message);
+    return {
+      status: "error",
+      message: "Không thể xác minh biển số xe.",
+      httpStatus: 500,
+    };
+  }
+  if (existingCoach) {
+    return {
+      status: "error",
+      message: "Biển số xe này đã được thêm vào đội xe.",
+      httpStatus: 400,
+    };
+  }
+
+  const { data: coach, error: insertError } = await admin
+    .from("coaches")
+    .insert({
+      operator_id: access.operatorId,
+      license_plate: licensePlate,
+      coach_type: input.coachType,
+      status: "ACTIVE",
+    })
+    .select("id")
+    .single();
+  if (insertError || !coach) {
+    console.error(
+      "Operator coach creation failed:",
+      insertError?.message ?? "No coach returned after insert."
+    );
+    return {
+      status: "error",
+      message: "Không thể lưu xe. Vui lòng thử lại sau.",
+      httpStatus: 500,
+    };
+  }
+
+  return { status: "success", coachId: coach.id };
+}
 
 export async function getOperatorTripCreationOptions(): Promise<OperatorTripCreationOptionsResult> {
   const access = await getOperatorAccess();

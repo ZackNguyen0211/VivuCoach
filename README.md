@@ -152,7 +152,7 @@ Change or remove demo accounts before any public deployment.
 1. The form creates an account with the default `USER` role. A shop/operator account is not a separate login: the partner application is linked to this same Supabase Auth user. If email confirmation is required, the form waits for the confirmation link before submitting the application.
 2. The form temporarily saves the non-password fields in browser storage for up to 24 hours, then restores them after the email-confirmation callback. The applicant returns to `/partner/register` and submits the form.
 3. The application is stored as `PENDING` and appears in the admin dashboard. An admin can approve or reject it.
-4. Approval creates an active operator row and changes the same user's profile role from `USER` to `OPERATOR`, assigning its `operator_id`; the account keeps the same login credentials and does not have both roles simultaneously. Rejection leaves the account as `USER`. Routes and coaches must be configured separately; the app does not email applicants about the decision.
+4. Approval creates an active operator row and changes the same user's profile role from `USER` to `OPERATOR`, assigning its `operator_id`; the account keeps the same login credentials and does not have both roles simultaneously. Rejection leaves the account as `USER`. Operators can add their own routes, pickup/dropoff stops, and active coaches from `/operator/fleet` without admin review, then schedule trips there or from `/operator/trips`. The app does not email applicants about the decision.
 
 ## Validation
 
