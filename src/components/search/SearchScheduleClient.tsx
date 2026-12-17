@@ -418,7 +418,7 @@ export default function SearchScheduleClient({
                     <span className="material-symbols-outlined text-sm">
                       verified
                     </span>
-                    Giữ chỗ 10 phút ngay khi bấm chọn ghế
+                    Xem và chọn ghế trực tiếp trên sơ đồ
                   </div>
                 </div>
 

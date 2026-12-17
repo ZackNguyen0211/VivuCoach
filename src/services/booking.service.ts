@@ -133,15 +133,42 @@ export async function searchAvailableTrips(params: {
       console.error("Supabase trips search unavailable:", error.message);
     } else if (data) {
       const tripIds = data.map((trip) => trip.id);
-      const { data: seats } = await supabase
+      const admin = createSupabaseAdminClient();
+      if (!admin) {
+        console.error("Supabase admin client unavailable for trip seat counts.");
+        throw new Error("Unable to load trip seat availability.");
+      }
+
+      const { data: seats, error: seatsError } = await admin
         .from("booking_seats")
-        .select("trip_id")
+        .select("trip_id, seat_code, bookings!inner(status, expired_at)")
         .in("trip_id", tripIds);
+      if (seatsError) {
+        console.error("Supabase trip seat counts unavailable:", seatsError.message);
+        throw new Error("Unable to load trip seat availability.");
+      }
+
+      const occupiedSeatCounts = new Map<string, number>();
+      const now = Date.now();
+      (seats ?? []).forEach((seat: any) => {
+        const status = seat.bookings?.status;
+        const isOccupied =
+          status === "PAID" ||
+          status === "CHECKED_IN" ||
+          status === "CANCELLED_PENDING_REFUND" ||
+          (status === "PENDING" &&
+            seat.bookings.expired_at &&
+            new Date(seat.bookings.expired_at).getTime() > now);
+        if (isOccupied) {
+          occupiedSeatCounts.set(
+            seat.trip_id,
+            (occupiedSeatCounts.get(seat.trip_id) ?? 0) + 1
+          );
+        }
+      });
 
       return data.map((trip: any) => {
-        const bookedSeatCount = (seats || []).filter(
-          (seat) => seat.trip_id === trip.id
-        ).length;
+        const bookedSeatCount = occupiedSeatCounts.get(trip.id) ?? 0;
         return mapTripRow(trip, dateStr, bookedSeatCount);
       });
     }
@@ -366,28 +393,24 @@ export async function getTripSeatMap(tripId: string): Promise<{
       timeZone: "Asia/Ho_Chi_Minh",
     }).format(new Date(tripData.departure_time));
     const occupiedCodes = new Set<string>();
-    const lockedCodes = new Set<string>();
     (occupied || []).forEach((seat: any) => {
       const booking = seat.bookings;
       if (
         booking?.status === "PAID" ||
         booking?.status === "CHECKED_IN" ||
-        booking?.status === "CANCELLED_PENDING_REFUND"
+        booking?.status === "CANCELLED_PENDING_REFUND" ||
+        (booking?.status === "PENDING" &&
+          booking.expired_at &&
+          new Date(booking.expired_at).getTime() > Date.now())
       ) {
         occupiedCodes.add(seat.seat_code);
-      } else if (
-        booking?.status === "PENDING" &&
-        booking.expired_at &&
-        new Date(booking.expired_at).getTime() > Date.now()
-      ) {
-        lockedCodes.add(seat.seat_code);
       }
     });
 
     const trip = mapTripRow(
       tripData,
       departureDate,
-      occupiedCodes.size + lockedCodes.size
+      occupiedCodes.size
     );
     const totalSeats = trip.total_seats;
     const seats: SeatCell[] = [];
@@ -398,9 +421,7 @@ export async function getTripSeatMap(tripId: string): Promise<{
       const code = `${prefix}${String(indexInDeck).padStart(2, "0")}`;
       const state: SeatCell["state"] = occupiedCodes.has(code)
         ? "OCCUPIED"
-        : lockedCodes.has(code)
-          ? "LOCKED_PENDING"
-          : "AVAILABLE";
+        : "AVAILABLE";
       seats.push({
         seat_code: code,
         deck: deck as 1 | 2,
@@ -419,7 +440,6 @@ export async function getTripSeatMap(tripId: string): Promise<{
   if (!trip) return null;
 
   const occupiedCodes = new Set(["A01", "A02", "A05", "B01", "B02", "B06"]);
-  const lockedPendingCodes = new Set(["A08", "B04"]);
 
   const seats: SeatCell[] = [];
   // Sinh sơ đồ 22 phòng (11 phòng Tầng 1 - dãy A, 11 phòng Tầng 2 - dãy B)
@@ -429,9 +449,9 @@ export async function getTripSeatMap(tripId: string): Promise<{
       const code = `${prefix}${String(i).padStart(2, "0")}`;
       const row = Math.ceil(i / 2);
       const col = i % 2 === 1 ? 1 : 2;
-      let state: SeatCell["state"] = "AVAILABLE";
-      if (occupiedCodes.has(code)) state = "OCCUPIED";
-      else if (lockedPendingCodes.has(code)) state = "LOCKED_PENDING";
+      const state: SeatCell["state"] = occupiedCodes.has(code)
+        ? "OCCUPIED"
+        : "AVAILABLE";
 
       seats.push({
         seat_code: code,

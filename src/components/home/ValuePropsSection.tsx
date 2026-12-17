@@ -9,16 +9,16 @@ const VALUE_PROPS = [
       "Hỗ trợ đầy đủ các dòng xe Limousine 22 phòng, Giường nằm 36 chỗ và Ghế ngồi 45 chỗ. Chọn đúng vị trí tầng trên/tầng dưới theo thời gian thực.",
   },
   {
-    icon: "timer",
-    title: "Khóa ghế giữ chỗ 10 phút",
+    icon: "event_seat",
+    title: "Chọn ghế theo sơ đồ",
     description:
-      "Cơ chế Concurrency Seat Locking tự động khóa ghế ngay khi bạn bấm thanh toán, loại bỏ hoàn toàn tình trạng 2 người đặt trùng 1 chỗ.",
+      "Xem trạng thái ghế trên sơ đồ trực quan và chọn vị trí phù hợp trước khi đặt vé.",
   },
   {
     icon: "qr_code_2",
     title: "Vé điện tử QR thông minh",
     description:
-      "Hệ thống tự động xuất vé kèm mã QR gửi thẳng về Email sau khi thanh toán. Nhân viên nhà xe quét QR Check-in lên xe không cần in giấy.",
+      "Sau khi nhà xe xác nhận thanh toán, mã QR vé có hiệu lực và được lưu trong mục Vé của tôi.",
   },
   {
     icon: "lock",
@@ -44,7 +44,7 @@ const BOOKING_STEPS = [
     description:
       "Xem sơ đồ ghế trực tiếp của chuyến xe, chọn ghế trống và điểm đón/trả chi tiết theo lộ trình.",
     badgeIcon: "airline_seat_recline_normal",
-    badgeText: "Khóa chỗ trong 10 phút",
+    badgeText: "Chọn vị trí theo sơ đồ",
     highlight: false,
   },
   {
@@ -60,7 +60,7 @@ const BOOKING_STEPS = [
     step: 4,
     title: "Nhận vé QR & Lên xe",
     description:
-      "Nhận vé điện tử qua Email hoặc quản lý trong mục 'Vé của tôi', xuất trình mã QR để nhà xe soát vé.",
+      "Sau khi nhà xe xác nhận thanh toán, mở vé trong mục 'Vé của tôi' và xuất trình mã QR để soát vé.",
     badgeIcon: "task_alt",
     badgeText: "Check-in QR 1 chạm",
     highlight: true,

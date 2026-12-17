@@ -51,7 +51,7 @@ export interface TripSearchResult {
   dropoff_stops: RouteStopItem[];
 }
 
-export type SeatVisualState = "AVAILABLE" | "OCCUPIED" | "LOCKED_PENDING";
+export type SeatVisualState = "AVAILABLE" | "OCCUPIED";
 
 export interface SeatCell {
   seat_code: string; // VD: A01, A02, B01...

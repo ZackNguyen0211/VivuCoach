@@ -369,7 +369,7 @@ export async function getCustomerTestimonials(): Promise<TestimonialItem[]> {
       route_info: "Tuyến: Sài Gòn ⇄ Phan Thiết Mũi Né",
       rating: 5,
       comment:
-        "Cực kỳ hài lòng với chức năng chọn đúng số giường trên sơ đồ ghế trực tiếp. Nhà mình đi có trẻ nhỏ nên cần vị trí tầng dưới gần cửa, giữ chỗ 10 phút thanh toán rất yên tâm.",
+        "Cực kỳ hài lòng với chức năng chọn đúng số giường trên sơ đồ ghế trực tiếp. Nhà mình đi có trẻ nhỏ nên cần vị trí tầng dưới gần cửa, đặt vé và thanh toán tiền mặt rất thuận tiện.",
     },
     {
       id: "rev-3",

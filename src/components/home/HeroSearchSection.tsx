@@ -572,8 +572,8 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
         </h1>
 
         <p className="text-sm sm:text-base lg:text-lg text-surface-dim text-center max-w-3xl mt-5 leading-relaxed">
-          Khóa ghế giữ chỗ 10 phút chống trùng lặp • Vé điện tử QR gửi tự động qua
-          Email • Thanh toán tiền mặt cho nhà xe
+          Chọn ghế trên sơ đồ trực quan • Thanh toán tiền mặt cho nhà xe • Vé QR
+          có hiệu lực sau khi xác nhận thanh toán
         </p>
 
         {/* CENTRAL BOOKING SEARCH BOX */}
@@ -591,10 +591,6 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
             </div>
 
             <div className="hidden sm:flex items-center gap-4 text-xs font-semibold text-on-surface-variant">
-              <span className="inline-flex items-center gap-1 text-secondary">
-                <span className="material-symbols-outlined text-base">bolt</span>
-                Giữ chỗ 10 phút khi thanh toán
-              </span>
               <span className="inline-flex items-center gap-1">
                 <span className="material-symbols-outlined text-base">
                   airline_seat_recline_extra
@@ -695,9 +691,9 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
         <div className="w-full grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 text-surface-bright">
           {[
             { icon: "event_seat", text: "Cam kết giữ đúng 100% số ghế" },
-            { icon: "timer", text: "Khóa ghế tạm thời 10 phút" },
+            { icon: "airline_seat_recline_extra", text: "Chọn ghế theo sơ đồ" },
             { icon: "verified_user", text: "Thanh toán tiền mặt cho nhà xe" },
-            { icon: "qr_code_2", text: "Vé điện tử QR gửi qua Email" },
+            { icon: "qr_code_2", text: "Vé QR trong mục Vé của tôi" },
           ].map((badge) => (
             <div
               key={badge.text}

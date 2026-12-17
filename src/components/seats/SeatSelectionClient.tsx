@@ -75,10 +75,6 @@ export default function SeatSelectionClient({
                 <span>Đang chọn</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-md bg-amber-100 border border-amber-400 inline-block" />
-                <span>Khách khác đang giữ (10p)</span>
-              </div>
-              <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-md bg-slate-200 border border-slate-300 inline-block" />
                 <span>Đã đặt</span>
               </div>
@@ -111,19 +107,16 @@ export default function SeatSelectionClient({
                   {deck.list.map((seat) => {
                     const isSelected = selectedSeats.includes(seat.seat_code);
                     const isOccupied = seat.state === "OCCUPIED";
-                    const isLocked = seat.state === "LOCKED_PENDING";
 
                     return (
                       <button
                         key={seat.seat_code}
                         type="button"
-                        disabled={isOccupied || isLocked}
+                        disabled={isOccupied}
                         onClick={() => toggleSeat(seat)}
                         className={`h-16 rounded-xl p-2.5 flex flex-col justify-between transition-all text-left relative ${
                           isOccupied
                             ? "bg-slate-200 border border-slate-300 text-slate-400 cursor-not-allowed"
-                            : isLocked
-                            ? "bg-amber-50 border border-amber-300 text-amber-800 cursor-not-allowed"
                             : isSelected
                             ? "bg-secondary-container border-2 border-amber-600 text-primary-container shadow-md scale-[1.02] cursor-pointer"
                             : "bg-white border-2 border-[#1E3E62] text-primary-container hover:border-[#00B4D8] hover:bg-sky-50/40 cursor-pointer"
@@ -136,8 +129,6 @@ export default function SeatSelectionClient({
                           <span className="material-symbols-outlined text-base">
                             {isOccupied
                               ? "lock"
-                              : isLocked
-                              ? "hourglass_top"
                               : isSelected
                               ? "check_circle"
                               : "airline_seat_flat"}
@@ -145,9 +136,7 @@ export default function SeatSelectionClient({
                         </div>
                         <span className="text-[10px] font-semibold truncate">
                           {isOccupied
-                            ? "Đã bán"
-                            : isLocked
-                            ? "Đang giữ 10p"
+                            ? "Đã đặt"
                             : `${seat.price / 1000}k • Phòng VIP`}
                         </span>
                       </button>
@@ -306,10 +295,6 @@ export default function SeatSelectionClient({
               </span>
             </button>
 
-            <p className="text-[11px] text-on-surface-variant text-center leading-relaxed">
-              Hệ thống sẽ tạo lệnh khóa ghế tạm thời <strong>10 phút</strong>{" "}
-              (`status = PENDING`) ngay khi bạn chuyển sang bước thanh toán.
-            </p>
           </div>
         </div>
       </div>

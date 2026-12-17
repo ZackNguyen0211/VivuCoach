@@ -21,8 +21,8 @@ export default function CustomerFooter() {
             </div>
             <p className="text-sm text-on-primary-container leading-relaxed">
               Nền tảng công nghệ đặt vé xe khách liên tỉnh đa nhà xe. Kết nối các
-              nhà xe chất lượng cao với cơ chế khóa ghế thời gian thực 10 phút và
-              hệ thống vé điện tử QR tự động qua Email.
+              nhà xe chất lượng cao với sơ đồ chọn ghế trực quan và vé điện tử QR
+              được lưu trong tài khoản.
             </p>
             <div className="flex items-center gap-2 text-secondary-container">
               <span className="material-symbols-outlined text-[20px]">eco</span>
