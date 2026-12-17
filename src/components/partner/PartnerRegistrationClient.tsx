@@ -109,34 +109,42 @@ export default function PartnerRegistrationClient() {
       "authError"
     );
 
-    void supabase.auth.getSession().then(({ data, error: authError }) => {
-      if (!active) return;
-      if (hasCallbackError) {
-        setError(
-          "Liên kết xác nhận đã hết hạn hoặc đã được sử dụng. Hãy gửi lại email xác nhận để tiếp tục."
-        );
-        setIsAuthenticated(Boolean(data.session?.user));
-        return;
-      }
-      if (authError) {
-        setError("Không thể kiểm tra phiên đăng nhập. Vui lòng tải lại trang.");
-        setIsAuthenticated(false);
-        return;
-      }
-      setIsAuthenticated(Boolean(data.session?.user));
-    }).catch((authError: unknown) => {
-      if (!active) return;
-      setError(
-        hasCallbackError
-          ? "Liên kết xác nhận đã hết hạn hoặc đã được sử dụng. Hãy gửi lại email xác nhận để tiếp tục."
-          : authError instanceof Error
-            ? authError.message
-            : "Không thể kiểm tra phiên đăng nhập."
-      );
-      setIsAuthenticated(false);
-    });
+    const initializeForm = async () => {
+      let isSignedIn = false;
 
-    void Promise.resolve().then(() => {
+      try {
+        const { data, error: authError } = await supabase.auth.getSession();
+        if (!active) return;
+
+        isSignedIn = Boolean(data.session?.user);
+        if (hasCallbackError) {
+          setError(
+            "Liên kết xác nhận đã hết hạn hoặc đã được sử dụng. Hãy gửi lại email xác nhận để tiếp tục."
+          );
+          setIsAuthenticated(isSignedIn);
+        } else if (authError) {
+          setError("Không thể kiểm tra phiên đăng nhập. Vui lòng tải lại trang.");
+          setIsAuthenticated(false);
+          isSignedIn = false;
+        } else {
+          setIsAuthenticated(isSignedIn);
+        }
+
+        if (isSignedIn) {
+          setEmail(data.session?.user.email ?? "");
+        }
+      } catch (authError: unknown) {
+        if (!active) return;
+        setError(
+          hasCallbackError
+            ? "Liên kết xác nhận đã hết hạn hoặc đã được sử dụng. Hãy gửi lại email xác nhận để tiếp tục."
+            : authError instanceof Error
+              ? authError.message
+              : "Không thể kiểm tra phiên đăng nhập."
+        );
+        setIsAuthenticated(false);
+      }
+
       if (!active) return;
 
       try {
@@ -151,9 +159,11 @@ export default function PartnerRegistrationClient() {
           ) {
             setBrandName(draft.brandName);
             setPhone(draft.phone);
-            setEmail(draft.email);
+            if (!isSignedIn) {
+              setEmail(draft.email);
+              setPendingConfirmationEmail(draft.email);
+            }
             setFleetSize(draft.fleetSize);
-            setPendingConfirmationEmail(draft.email);
           } else {
             window.localStorage.removeItem(PARTNER_DRAFT_STORAGE_KEY);
           }
@@ -162,7 +172,9 @@ export default function PartnerRegistrationClient() {
         console.error("Could not restore partner application draft:", draftError);
         setError("Không thể khôi phục thông tin đăng ký đã lưu trên trình duyệt.");
       }
-    });
+    };
+
+    void initializeForm();
 
     return () => {
       active = false;
@@ -264,6 +276,7 @@ export default function PartnerRegistrationClient() {
         error: existingUserError,
       } = await supabase.auth.getSession();
       if (existingUserError) throw existingUserError;
+      let applicationEmail = email;
 
       if (!session?.user) {
         if (password.length < 8) {
@@ -306,12 +319,18 @@ export default function PartnerRegistrationClient() {
           return;
         }
         setIsAuthenticated(true);
+      } else {
+        applicationEmail = session.user.email ?? "";
+        if (!applicationEmail) {
+          throw new Error("Tài khoản hiện tại chưa có email để đăng ký đối tác.");
+        }
+        setEmail(applicationEmail);
       }
 
       const { error: rpcError } = await supabase.rpc("submit_partner_application", {
         p_brand_name: brandName,
         p_phone: phone,
-        p_email: email,
+        p_email: applicationEmail,
         p_fleet_size: fleetSize,
       });
       if (rpcError) throw rpcError;
@@ -451,10 +470,29 @@ export default function PartnerRegistrationClient() {
                   <label htmlFor="bus-phone" className="block text-xs font-bold mb-1">Số điện thoại quản lý *</label>
                   <input id="bus-phone" required type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="09xx xxx xxx" className="w-full h-12 px-4 rounded-xl bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-secondary-container text-sm" />
                 </div>
-                <div>
-                  <label htmlFor="bus-email" className="block text-xs font-bold mb-1">Email quản lý *</label>
-                  <input id="bus-email" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@nhaxe.vn" className="w-full h-12 px-4 rounded-xl bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-secondary-container text-sm" />
-                </div>
+                {isAuthenticated === true ? (
+                  <div className="flex flex-col justify-center">
+                    <span className="block text-xs font-bold mb-1">Email quản lý</span>
+                    <p className="h-12 px-4 flex items-center rounded-xl bg-surface-container-low text-sm text-on-surface-variant">
+                      {email}
+                    </p>
+                    <span className="mt-1 text-xs text-on-surface-variant">
+                      Sử dụng email của tài khoản đang đăng nhập.
+                    </span>
+                  </div>
+                ) : isAuthenticated === false ? (
+                  <div>
+                    <label htmlFor="bus-email" className="block text-xs font-bold mb-1">Email quản lý *</label>
+                    <input id="bus-email" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@nhaxe.vn" className="w-full h-12 px-4 rounded-xl bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-secondary-container text-sm" />
+                  </div>
+                ) : (
+                  <div className="flex flex-col justify-center">
+                    <span className="block text-xs font-bold mb-1">Email quản lý</span>
+                    <p className="h-12 px-4 flex items-center rounded-xl bg-surface-container-low text-sm text-on-surface-variant">
+                      Đang kiểm tra phiên đăng nhập...
+                    </p>
+                  </div>
+                )}
               </div>
 
               {isAuthenticated !== true && <div>
