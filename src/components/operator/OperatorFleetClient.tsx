@@ -503,7 +503,7 @@ export default function OperatorFleetClient({
                 <input
                   required
                   type="number"
-                  min="1"
+                  min="1000"
                   step="1000"
                   value={basePrice}
                   onChange={(event) => setBasePrice(event.currentTarget.value)}
@@ -675,7 +675,7 @@ export default function OperatorFleetClient({
             <input
               required
               type="number"
-              min="1"
+              min="1000"
               step="1000"
               value={tripTicketPrice}
               onChange={(event) =>
