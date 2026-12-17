@@ -12,6 +12,7 @@ import {
   createServerSupabaseAuthClient,
   createServerSupabaseClient,
 } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 function formatVietnamTime(value: string): string {
   return new Intl.DateTimeFormat("en-GB", {
@@ -345,9 +346,15 @@ export async function getTripSeatMap(tripId: string): Promise<{
     }
     if (!tripData) return null;
 
-    const { data: occupied, error } = await supabase
+    const admin = createSupabaseAdminClient();
+    if (!admin) {
+      console.error("Supabase admin client unavailable for seat availability.");
+      throw new Error("Unable to load seat availability.");
+    }
+
+    const { data: occupied, error } = await admin
       .from("booking_seats")
-      .select("seat_code, bookings(status, expired_at)")
+      .select("seat_code, bookings!inner(status, expired_at)")
       .eq("trip_id", tripId);
 
     if (error) {
@@ -358,8 +365,6 @@ export async function getTripSeatMap(tripId: string): Promise<{
     const departureDate = new Intl.DateTimeFormat("sv-SE", {
       timeZone: "Asia/Ho_Chi_Minh",
     }).format(new Date(tripData.departure_time));
-    const trip = mapTripRow(tripData, departureDate, occupied?.length || 0);
-
     const occupiedCodes = new Set<string>();
     const lockedCodes = new Set<string>();
     (occupied || []).forEach((seat: any) => {
@@ -379,6 +384,11 @@ export async function getTripSeatMap(tripId: string): Promise<{
       }
     });
 
+    const trip = mapTripRow(
+      tripData,
+      departureDate,
+      occupiedCodes.size + lockedCodes.size
+    );
     const totalSeats = trip.total_seats;
     const seats: SeatCell[] = [];
     for (let i = 1; i <= totalSeats; i++) {

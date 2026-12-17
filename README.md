@@ -13,6 +13,7 @@ ViVuCoach currently supports one payment method only:
 5. The operator confirms or rejects the booking.
 6. Confirmation changes the ticket to **Valid**; rejection changes it to **Cancelled - unpaid**.
 7. Clicking an unpaid ticket shows a reminder to pay the operator in cash.
+8. The ticket email address is saved with the booking, but automatic ticket email delivery is not implemented; users can download or print the ticket from the ticket page.
 
 SePay, VietQR, MoMo, payment webhooks, and online QR payment flows are not part of this project.
 

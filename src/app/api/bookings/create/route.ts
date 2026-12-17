@@ -30,6 +30,12 @@ export async function POST(request: NextRequest) {
       { status: 401 }
     );
   }
+  if (!user.email?.trim()) {
+    return NextResponse.json(
+      { error: "Tài khoản hiện tại chưa có email hợp lệ để tạo booking." },
+      { status: 400 }
+    );
+  }
 
   const body = await request.json();
   const seatCodes = Array.isArray(body.seatCodes)
@@ -41,7 +47,7 @@ export async function POST(request: NextRequest) {
     p_seat_codes: seatCodes,
     p_customer_name: body.customerName,
     p_customer_phone: body.customerPhone,
-    p_customer_email: body.customerEmail,
+    p_customer_email: user.email.trim().toLowerCase(),
     p_pickup_stop_id: body.pickupStopId || null,
     p_dropoff_stop_id: body.dropoffStopId || null,
   });

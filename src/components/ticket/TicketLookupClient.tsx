@@ -28,7 +28,7 @@ export default function TicketLookupClient() {
           Tra cứu vé điện tử
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
-          Nhập mã vé được gửi trong email xác nhận để xem thông tin hành trình.
+          Nhập mã vé hiển thị trên trang vé điện tử để xem thông tin hành trình.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">

@@ -33,7 +33,6 @@ export default function CheckoutPaymentClient({
   const [bookingError, setBookingError] = useState("");
   const [customerName, setCustomerName] = useState("Nguyễn Hà Thành");
   const [customerPhone, setCustomerPhone] = useState("0912345678");
-  const [customerEmail, setCustomerEmail] = useState("thanh.nguyen@gmail.com");
   const formattedAmount = new Intl.NumberFormat("vi-VN").format(amount);
 
   const handleCreateBooking = async () => {
@@ -49,11 +48,6 @@ export default function CheckoutPaymentClient({
       setBookingError("Vui lòng nhập số điện thoại hợp lệ.");
       return;
     }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customerEmail.trim())) {
-      setBookingError("Vui lòng nhập địa chỉ email hợp lệ.");
-      return;
-    }
-
     setCreatingBooking(true);
     setBookingError("");
 
@@ -66,7 +60,6 @@ export default function CheckoutPaymentClient({
           seatCodes: seatList,
           customerName,
           customerPhone,
-          customerEmail,
           pickupStopId,
           dropoffStopId,
         }),
@@ -105,11 +98,6 @@ export default function CheckoutPaymentClient({
               <div>
                 <label className="mb-1 block text-xs font-bold text-on-surface">Số điện thoại liên hệ *</label>
                 <input type="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)}
-                  className="w-full rounded-xl border border-outline-variant/50 bg-surface-container-low px-4 py-3 text-sm font-semibold" />
-              </div>
-              <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-on-surface">Email nhận vé điện tử *</label>
-                <input type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)}
                   className="w-full rounded-xl border border-outline-variant/50 bg-surface-container-low px-4 py-3 text-sm font-semibold" />
               </div>
             </div>

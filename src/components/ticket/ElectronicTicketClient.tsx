@@ -34,8 +34,7 @@ export default function ElectronicTicketClient({
                 Mã đơn vé: {ticket.booking_code}
               </h2>
               <p className="text-xs text-emerald-200 mt-0.5">
-                Bản sao vé điện tử kèm mã QR đã được gửi tới{" "}
-                <strong>{ticket.customer_email}</strong>
+                Lưu mã đơn để tra cứu vé hoặc tải PDF/in vé.
               </p>
             </div>
           </div>
